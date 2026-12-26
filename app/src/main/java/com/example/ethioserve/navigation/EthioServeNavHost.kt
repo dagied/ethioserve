@@ -13,13 +13,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import com.example.ethioserve.core.data.local.UserPreferences
 import com.example.ethioserve.core.ui.components.EmptyState
+import com.example.ethioserve.feature_auth.domain.model.UserRole
+import com.example.ethioserve.feature_auth.presentation.AuthViewModel
+import com.example.ethioserve.feature_auth.presentation.login.LoginScreen
+import com.example.ethioserve.feature_auth.presentation.onboarding.OnboardingScreen
+import com.example.ethioserve.feature_auth.presentation.otp.OtpVerificationScreen
+import com.example.ethioserve.feature_auth.presentation.register.RegisterScreen
+import com.example.ethioserve.feature_auth.presentation.splash.SplashScreen
 
 @Composable
 fun EthioServeNavHost(
@@ -94,20 +104,73 @@ fun EthioServeNavHost(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Splash.route) {
-                EmptyState(
-                    title = "EthioServe",
-                    message = "Connecting Ethiopian Towns with Trusted Local Services"
+                val authViewModel: AuthViewModel = hiltViewModel()
+                SplashScreen(
+                    viewModel = authViewModel,
+                    onNavigate = { targetRoute ->
+                        navController.navigate(targetRoute) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    }
                 )
             }
             composable(Screen.Onboarding.route) {
-                EmptyState(title = "Onboarding", message = "Onboarding Screen")
+                val authViewModel: AuthViewModel = hiltViewModel()
+                OnboardingScreen(
+                    viewModel = authViewModel,
+                    onFinishOnboarding = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        }
+                    }
+                )
             }
             composable(Screen.Login.route) {
-                EmptyState(title = "Login", message = "Login Screen")
+                val authViewModel: AuthViewModel = hiltViewModel()
+                LoginScreen(
+                    viewModel = authViewModel,
+                    onLoginSuccess = { role ->
+                        val target = if (role == UserRole.PROVIDER) Screen.IncomingRequests.route else Screen.Home.route
+                        navController.navigate(target) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate(Screen.Register.route)
+                    }
+                )
             }
             composable(Screen.Register.route) {
-                EmptyState(title = "Register", message = "Register Screen")
+                val authViewModel: AuthViewModel = hiltViewModel()
+                RegisterScreen(
+                    viewModel = authViewModel,
+                    onRegisterSuccess = { phone, role ->
+                        navController.navigate(Screen.OtpVerification.createRoute(phone))
+                    },
+                    onNavigateToLogin = {
+                        navController.navigate(Screen.Login.route)
+                    }
+                )
             }
+            composable(
+                route = Screen.OtpVerification.route,
+                arguments = listOf(navArgument("phone") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val phone = backStackEntry.arguments?.getString("phone") ?: ""
+                val authViewModel: AuthViewModel = hiltViewModel()
+                OtpVerificationScreen(
+                    phone = phone,
+                    viewModel = authViewModel,
+                    onVerificationSuccess = {
+                        val target = if (activeRole == "PROVIDER") Screen.IncomingRequests.route else Screen.Home.route
+                        navController.navigate(target) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            // Customer
             composable(Screen.Home.route) {
                 EmptyState(title = "Customer Home", message = "Categories & Top Providers")
             }
@@ -117,6 +180,8 @@ fun EthioServeNavHost(
             composable(Screen.MyBookings.route) {
                 EmptyState(title = "My Bookings", message = "Active & Past Bookings")
             }
+
+            // Provider
             composable(Screen.IncomingRequests.route) {
                 EmptyState(title = "Incoming Requests", message = "Provider Requests")
             }
@@ -126,6 +191,8 @@ fun EthioServeNavHost(
             composable(Screen.EditProviderProfile.route) {
                 EmptyState(title = "Edit Profile", message = "Provider Profile")
             }
+
+            // Settings
             composable(Screen.Settings.route) {
                 EmptyState(title = "Settings", message = "App Settings")
             }
