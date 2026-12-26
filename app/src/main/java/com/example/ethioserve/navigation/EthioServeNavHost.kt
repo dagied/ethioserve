@@ -30,6 +30,13 @@ import com.example.ethioserve.feature_auth.presentation.onboarding.OnboardingScr
 import com.example.ethioserve.feature_auth.presentation.otp.OtpVerificationScreen
 import com.example.ethioserve.feature_auth.presentation.register.RegisterScreen
 import com.example.ethioserve.feature_auth.presentation.splash.SplashScreen
+import com.example.ethioserve.feature_customer.presentation.CustomerViewModel
+import com.example.ethioserve.feature_customer.presentation.booking.BookingFormScreen
+import com.example.ethioserve.feature_customer.presentation.home.HomeScreen
+import com.example.ethioserve.feature_customer.presentation.my_bookings.MyBookingsScreen
+import com.example.ethioserve.feature_customer.presentation.provider_detail.ProviderDetailScreen
+import com.example.ethioserve.feature_customer.presentation.review.LeaveReviewScreen
+import com.example.ethioserve.feature_customer.presentation.search.SearchScreen
 
 @Composable
 fun EthioServeNavHost(
@@ -103,6 +110,7 @@ fun EthioServeNavHost(
             startDestination = Screen.Splash.route,
             modifier = Modifier.padding(innerPadding)
         ) {
+            // Auth Flow
             composable(Screen.Splash.route) {
                 val authViewModel: AuthViewModel = hiltViewModel()
                 SplashScreen(
@@ -144,7 +152,7 @@ fun EthioServeNavHost(
                 val authViewModel: AuthViewModel = hiltViewModel()
                 RegisterScreen(
                     viewModel = authViewModel,
-                    onRegisterSuccess = { phone, role ->
+                    onRegisterSuccess = { phone, _ ->
                         navController.navigate(Screen.OtpVerification.createRoute(phone))
                     },
                     onNavigateToLogin = {
@@ -170,18 +178,101 @@ fun EthioServeNavHost(
                 )
             }
 
-            // Customer
+            // Customer Flow
             composable(Screen.Home.route) {
-                EmptyState(title = "Customer Home", message = "Categories & Top Providers")
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                HomeScreen(
+                    viewModel = customerViewModel,
+                    onCategoryClick = { category ->
+                        navController.navigate(Screen.Search.createRoute(category = category))
+                    },
+                    onProviderClick = { providerId ->
+                        navController.navigate(Screen.ProviderDetail.createRoute(providerId))
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route)
+                    }
+                )
             }
-            composable(Screen.Search.route) {
-                EmptyState(title = "Search & Filter", message = "Filter by Town and Category")
+            composable(
+                route = Screen.Search.route,
+                arguments = listOf(
+                    navArgument("town") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("category") { type = NavType.StringType; nullable = true; defaultValue = null }
+                )
+            ) { backStackEntry ->
+                val town = backStackEntry.arguments?.getString("town")
+                val category = backStackEntry.arguments?.getString("category")
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                SearchScreen(
+                    viewModel = customerViewModel,
+                    initialCategory = category,
+                    initialTown = town,
+                    onProviderClick = { providerId ->
+                        navController.navigate(Screen.ProviderDetail.createRoute(providerId))
+                    }
+                )
+            }
+            composable(
+                route = Screen.ProviderDetail.route,
+                arguments = listOf(navArgument("providerId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val providerId = backStackEntry.arguments?.getString("providerId") ?: ""
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                ProviderDetailScreen(
+                    providerId = providerId,
+                    viewModel = customerViewModel,
+                    onBookClick = { pId ->
+                        navController.navigate(Screen.BookingForm.createRoute(pId))
+                    }
+                )
+            }
+            composable(
+                route = Screen.BookingForm.route,
+                arguments = listOf(navArgument("providerId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val providerId = backStackEntry.arguments?.getString("providerId") ?: ""
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                BookingFormScreen(
+                    providerId = providerId,
+                    viewModel = customerViewModel,
+                    onBookingCreated = {
+                        navController.navigate(Screen.MyBookings.route) {
+                            popUpTo(Screen.Home.route)
+                        }
+                    }
+                )
             }
             composable(Screen.MyBookings.route) {
-                EmptyState(title = "My Bookings", message = "Active & Past Bookings")
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                MyBookingsScreen(
+                    viewModel = customerViewModel,
+                    onLeaveReviewClick = { bookingId, providerId ->
+                        navController.navigate(Screen.LeaveReview.createRoute(bookingId, providerId))
+                    }
+                )
+            }
+            composable(
+                route = Screen.LeaveReview.route,
+                arguments = listOf(
+                    navArgument("bookingId") { type = NavType.StringType },
+                    navArgument("providerId") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val bookingId = backStackEntry.arguments?.getString("bookingId") ?: ""
+                val providerId = backStackEntry.arguments?.getString("providerId") ?: ""
+                val customerViewModel: CustomerViewModel = hiltViewModel()
+                LeaveReviewScreen(
+                    bookingId = bookingId,
+                    providerId = providerId,
+                    viewModel = customerViewModel,
+                    onReviewSubmitted = {
+                        navController.popBackStack()
+                    }
+                )
             }
 
-            // Provider
+            // Provider Flow
             composable(Screen.IncomingRequests.route) {
                 EmptyState(title = "Incoming Requests", message = "Provider Requests")
             }
