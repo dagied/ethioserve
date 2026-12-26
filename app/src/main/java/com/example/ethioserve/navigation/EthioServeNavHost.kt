@@ -22,7 +22,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.example.ethioserve.core.data.local.UserPreferences
-import com.example.ethioserve.core.ui.components.EmptyState
 import com.example.ethioserve.feature_auth.domain.model.UserRole
 import com.example.ethioserve.feature_auth.presentation.AuthViewModel
 import com.example.ethioserve.feature_auth.presentation.login.LoginScreen
@@ -37,6 +36,11 @@ import com.example.ethioserve.feature_customer.presentation.my_bookings.MyBookin
 import com.example.ethioserve.feature_customer.presentation.provider_detail.ProviderDetailScreen
 import com.example.ethioserve.feature_customer.presentation.review.LeaveReviewScreen
 import com.example.ethioserve.feature_customer.presentation.search.SearchScreen
+import com.example.ethioserve.feature_provider.presentation.ProviderViewModel
+import com.example.ethioserve.feature_provider.presentation.profile.EditProviderProfileScreen
+import com.example.ethioserve.feature_provider.presentation.requests.IncomingRequestsScreen
+import com.example.ethioserve.feature_provider.presentation.reviews.ReceivedReviewsScreen
+import com.example.ethioserve.feature_settings.presentation.SettingsScreen
 
 @Composable
 fun EthioServeNavHost(
@@ -274,18 +278,29 @@ fun EthioServeNavHost(
 
             // Provider Flow
             composable(Screen.IncomingRequests.route) {
-                EmptyState(title = "Incoming Requests", message = "Provider Requests")
+                val providerViewModel: ProviderViewModel = hiltViewModel()
+                IncomingRequestsScreen(viewModel = providerViewModel)
             }
             composable(Screen.ReceivedReviews.route) {
-                EmptyState(title = "Received Reviews", message = "Provider Reviews")
+                val providerViewModel: ProviderViewModel = hiltViewModel()
+                ReceivedReviewsScreen(viewModel = providerViewModel)
             }
             composable(Screen.EditProviderProfile.route) {
-                EmptyState(title = "Edit Profile", message = "Provider Profile")
+                val providerViewModel: ProviderViewModel = hiltViewModel()
+                EditProviderProfileScreen(viewModel = providerViewModel)
             }
 
             // Settings
             composable(Screen.Settings.route) {
-                EmptyState(title = "Settings", message = "App Settings")
+                val providerViewModel: ProviderViewModel = hiltViewModel()
+                SettingsScreen(
+                    viewModel = providerViewModel,
+                    onLogout = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                )
             }
         }
     }
